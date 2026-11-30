@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="be" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Падключэнне шрыфтоў з падтрымкай кірыліцы -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgMain: '#121413',
+                        bgCard: '#1b1f1d',
+                        bgCardHover: '#232926',
+                        accentRed: '#c82333',
+                        accentBright: '#e63946',
+                        textPrimary: '#f2f0ec',
+                        textSecondary: '#a3a8a5',
+                        borderSubtle: '#2c332f'
+                    },
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Inter"', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Базавыя налады і зменныя для кіравання памерам шрыфту */
+        :root {
+            --font-scale: 1;
+        }
+
+        html {
+            font-size: calc(16px * var(--font-scale));
+            background-color: #121413;
+            color: #f2f0ec;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(200, 35, 51, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at 85% 60%, rgba(34, 58, 44, 0.12) 0%, transparent 50%);
+        }
+
+        /* Беларускі геаметрычны арнамент (CSS паўтор) */
+        .belarus-ornament-line {
+            height: 14px;
+            width: 100%;
+            background-color: transparent;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14' viewBox='0 0 48 14'%3E%3Cpath d='M24 1 L30 7 L24 13 L18 7 Z M12 5 L14 7 L12 9 L10 7 Z M36 5 L38 7 L36 9 L34 7 Z M0 6.5 L8 6.5 L8 7.5 L0 7.5 Z M40 6.5 L48 6.5 L48 7.5 L40 7.5 Z' fill='%23c82333' fill-opacity='0.75'/%3E%3C/svg%3E");
+            background-repeat: repeat-x;
+            background-position: center;
+        }
+
+        /* GPU-анімацыі з'яўлення элементаў */
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Стылізацыя скролбара */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121413;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2c332f;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #c82333;
+        }
+
+        /* Анімацыя мадальнага акна */
+        .modal-backdrop {
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-accentRed selection:text-white">
+
+    <!-- Паведамленне (Toast) замест alert() -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none bg-bgCard border border-accentRed text-textPrimary px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-accentBright animate-pulse"></span>
+        <span id="toast-message" class="text-sm font-medium">Цытата скапіявана ў буфер абмену</span>
+    </div>
+
+    <!-- 1. ШАПКА І НАВІГАЦЫЯ -->
+    <header class="fixed top-0 left-0 right-0 z-40 bg-bgMain/90 backdrop-blur-md border-b border-borderSubtle">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <!-- Лагатып -->
+            <a href="#hero" class="flex items-center gap-2.5 group">
+                <div class="w-8 h-8 rounded-lg bg-accentRed/15 border border-accentRed flex items-center justify-center text-accentBright font-serif font-bold text-lg group-hover:bg-accentRed group-hover:text-white transition-colors">
+                    ЯК
+                </div>
+                <span class="font-serif font-bold text-xl tracking-wide text-textPrimary">Якуб Колас</span>
+            </a>
+
+            <!-- Навігацыя для дэсктопа -->
+            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-textSecondary">
+                <a href="#dossier" class="hover:text-accentBright transition-colors py-1">Біяграфія і асоба</a>
+                <a href="#chronology" class="hover:text-accentBright transition-colors py-1">Храналогія</a>
+                <a href="#works" class="hover:text-accentBright transition-colors py-1">Творчасць</a>
+                <a href="#quotes" class="hover:text-accentBright transition-colors py-1">Цытаты</a>
+            </nav>
+
+            <!-- Інструменты: пераключальнік памеру шрыфту + мабільнае меню -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Кнопкі памеру шрыфту для ўрока -->
+                <div class="flex items-center bg-bgCard border border-borderSubtle rounded-lg p-1" title="Змяніць памер шрыфту для зручнага чытання">
+                    <button id="font-decrease" class="px-2 py-1 text-xs font-semibold text-textSecondary hover:text-white rounded transition-colors" aria-label="Паменшыць шрыфт">А-</button>
+                    <span class="text-borderSubtle text-xs">|</span>
+                    <button id="font-reset" class="px-2 py-1 text-xs font-semibold text-textPrimary hover:text-accentBright rounded transition-colors" aria-label="Стандартны шрыфт">А</button>
+                    <span class="text-borderSubtle text-xs">|</span>
+                    <button id="font-increase" class="px-2 py-1 text-xs font-semibold text-textSecondary hover:text-white rounded transition-colors" aria-label="Павялічыць шрыфт">А+</button>
+                </div>
+
+                <!-- Кнопка мабільнага меню -->
+                <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg bg-bgCard border border-borderSubtle text-textPrimary hover:border-accentRed transition-colors" aria-label="Адкрыць меню">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Выпадальнае мабільнае меню -->
+        <div id="mobile-menu" class="hidden md:hidden bg-bgCard border-b border-borderSubtle px-4 pt-2 pb-4 space-y-2">
+            <a href="#dossier" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-textPrimary hover:bg-bgCardHover hover:text-accentBright">Біяграфія і асоба</a>
+            <a href="#chronology" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-textPrimary hover:bg-bgCardHover hover:text-accentBright">Храналогія жыцця</a>
+            <a href="#works" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-textPrimary hover:bg-bgCardHover hover:text-accentBright">Галоўныя творы</a>
+            <a href="#quotes" class="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-textPrimary hover:bg-bgCardHover hover:text-accentBright">Квітэсэнтныя цытаты</a>
+        </div>
+    </header>
+
+    <!-- 2. ГАЛОЎНЫ ЭКРАН (HERO) -->
+    <section id="hero" class="relative pt-28 pb-16 sm:pt-36 sm:pb-24 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            
+            <!-- Тэкставая частка -->
+            <div class="lg:col-span-7 space-y-6 text-center lg:text-left reveal active">
+
+
+                <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight text-textPrimary">
+                    Якуб Колас <br class="hidden sm:inline">
+                    <span class="text-accentBright font-normal text-3xl sm:text-4xl lg:text-5xl">(1882–1956)</span>
+                </h1>
+
+                <p class="text-lg sm:text-xl text-textSecondary font-light leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                    Канстанцін Міхайлавіч Міцкевіч — народны паэт Беларусі, празаік, драматург, педагог, вучоны і грамадскі дзеяч. Пясняр роднага краю, які ўвасобіў душу беларускага народа ў сусветнай літаратуры.
+                </p>
+
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                    <a href="#dossier" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-accentRed hover:bg-accentBright text-white font-semibold shadow-lg shadow-accentRed/20 transition-all transform hover:-translate-y-0.5 text-center">
+                        Вывучыць біяграфію
+                    </a>
+                    <a href="#works" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-bgCard hover:bg-bgCardHover border border-borderSubtle hover:border-accentRed/60 text-textPrimary font-medium transition-all text-center">
+                        Галоўныя творы
+                    </a>
+                </div>
+            </div>
+
+            <!-- Партрэтны блок з чырвонай рамкай і сапраўдным фота -->
+            <div class="lg:col-span-5 flex justify-center reveal active">
+                <div class="relative w-72 sm:w-80 bg-bgCard rounded-2xl p-5 border-2 border-accentRed shadow-2xl shadow-black/60">
+                    <!-- Вуглавыя элементы кніжнай графікі -->
+                    <div class="absolute top-2 left-2 w-3 h-3 border-t-2 border-l-2 border-accentBright"></div>
+                    <div class="absolute top-2 right-2 w-3 h-3 border-t-2 border-r-2 border-accentBright"></div>
+                    <div class="absolute bottom-2 left-2 w-3 h-3 border-b-2 border-l-2 border-accentBright"></div>
+                    <div class="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-accentBright"></div>
+
+                    <!-- Кантэйнер для фотапартрэта -->
+                    <div class="aspect-[4/5] w-full rounded-xl bg-[#151816] border border-borderSubtle overflow-hidden relative shadow-inner">
+                        <img 
+                            src="https://upload.wikimedia.org/wikipedia/commons/8/80/Yakub_Kolas_late_1940%27s_portrait.jpg" 
+                            alt="Якуб Колас — партрэт канца 1940-х гадоў" 
+                            class="w-full h-full object-cover object-top filter contrast-105 hover:scale-105 transition-transform duration-500"
+                            onerror="this.onerror=null; this.src='https://placehold.co/400x500/1b1f1d/f2f0ec?text=Якуб+Колас+(1882–1956)';"
+                        />
+                        <!-- Мяккая віньетка ўнізе фота -->
+                        <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/80 via-black/30 to-transparent pointer-events-none"></div>
+                    </div>
+
+                    <div class="text-center mt-3.5">
+                        <p class="font-serif font-bold text-base text-textPrimary">Канстанцін Міхайлавіч Міцкевіч</p>
+                        <p class="text-xs text-textSecondary mt-0.5">Народны паэт БССР (фота канца 1940-х гг.)</p>
+                    </div>
+
+                    <!-- Арнаментальная стужка ўнізе карткі -->
+                    <div class="belarus-ornament-line mt-3.5"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="belarus-ornament-line opacity-60"></div>
+    </div>
+
+    <!-- 3. ПАДРАБЯЗНАЕ БІЯГРАФІЧНАЕ ДАСЬЕ (БІЯГРАФІЯ І АСОБА) -->
+    <section id="dossier" class="py-16 sm:py-24 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div class="text-center mb-12 reveal">
+            <span class="text-xs uppercase tracking-widest text-accentBright font-semibold">Падрабязныя звесткі пра пісьменніка</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-2">Біяграфія і асоба Якуба Коласа</h2>
+            <p class="text-textSecondary mt-3 max-w-2xl mx-auto text-sm sm:text-base">
+                Поўнае школьнае дасье: паходжанне, сям'я, гісторыя псеўданімаў, настаўніцкая дзейнасць і навуковая спадчына класіка.
+            </p>
+        </div>
+
+        <!-- Кароткая візітоўка (Хуткія факты) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10 reveal">
+            <div class="bg-bgCard border border-borderSubtle rounded-xl p-4 sm:p-5">
+                <span class="text-xs text-accentBright font-semibold uppercase tracking-wider">Сапраўднае імя</span>
+                <p class="font-serif text-lg sm:text-xl font-bold text-textPrimary mt-1">Канстанцін Міхайлавіч Міцкевіч</p>
+            </div>
+            <div class="bg-bgCard border border-borderSubtle rounded-xl p-4 sm:p-5">
+                <span class="text-xs text-accentBright font-semibold uppercase tracking-wider">Дата і месца нараджэння</span>
+                <p class="font-serif text-lg sm:text-xl font-bold text-textPrimary mt-1">3 лістапада 1882 г., засценак Акінчыцы</p>
+            </div>
+            <div class="bg-bgCard border border-borderSubtle rounded-xl p-4 sm:p-5">
+                <span class="text-xs text-accentBright font-semibold uppercase tracking-wider">Адукацыя і прафесія</span>
+                <p class="font-serif text-lg sm:text-xl font-bold text-textPrimary mt-1">Нясвіжская семінарыя, народны настаўнік</p>
+            </div>
+            <div class="bg-bgCard border border-borderSubtle rounded-xl p-4 sm:p-5">
+                <span class="text-xs text-accentBright font-semibold uppercase tracking-wider">Ганаровыя званні</span>
+                <p class="font-serif text-lg sm:text-xl font-bold text-textPrimary mt-1">Народны паэт БССР, акадэмік АН БССР</p>
+            </div>
+        </div>
+
+        <!-- 5 тэматычных картак-дасье -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Картка 1: Сапраўднае імя і псеўданімы -->
+            <article class="bg-bgCard border border-borderSubtle hover:border-accentRed/60 rounded-2xl p-6 sm:p-7 transition-all shadow-lg reveal">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="w-9 h-9 rounded-lg bg-accentRed/15 border border-accentRed/40 text-accentBright flex items-center justify-center font-serif font-bold text-lg">I</span>
+                    <h3 class="font-serif text-2xl font-bold text-textPrimary">Імя і паходжанне псеўданімаў</h3>
+                </div>
+                <div class="space-y-3 text-sm sm:text-base text-textSecondary leading-relaxed">
+                    <p>
+                        Выбар псеўданіма быў глыбока прадуманым і сімвалічным: імя <strong class="text-textPrimary">Якуб</strong> паэт узяў у гонар свайго любімага рускага паэта-народніка <strong class="text-accentBright">Піліятра Фпавіча Якубовіча</strong> (П. Якубовіча-Мельшына), чыя творчасць і грамадзянская пазіцыя моцна захаплялі маладога Канстанціна Міцкевіча, а слова <em class="text-textPrimary">Колас</em> стала сімвалам жыцця, хлеба, сялянскай працы на зямлі і ўраджаю.
+                    </p>
+                    <p>
+                        Выбар псеўданіма быў глыбока сімвалічным: <em class="text-textPrimary">Якуб</em> — простае, распаўсюджанае сярод беларускіх сялян імя, а <em class="text-textPrimary">Колас</em> — сімвал жыцця, хлеба, працы на зямлі і ўраджаю.
+                    </p>
+                    <p>
+                        У розныя гады пісьменнік падпісваў свае творы больш чым <strong class="text-textPrimary">40 псеўданімамі</strong>, сярод якіх: <em>Тарас Гушча, Карусь Лапаць, Дзядзька Карусь, Лесавік, К. Адзінокі, Тамаш Булава, Ганна Груд</em>.
+                    </p>
+                </div>
+            </article>
+
+            <!-- Картка 2: Дзе і калі нарадзіўся -->
+            <article class="bg-bgCard border border-borderSubtle hover:border-accentRed/60 rounded-2xl p-6 sm:p-7 transition-all shadow-lg reveal">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="w-9 h-9 rounded-lg bg-accentRed/15 border border-accentRed/40 text-accentBright flex items-center justify-center font-serif font-bold text-lg">II</span>
+                    <h3 class="font-serif text-2xl font-bold text-textPrimary">Радзіма, бацькі і дзяцінства</h3>
+                </div>
+                <div class="space-y-3 text-sm sm:text-base text-textSecondary leading-relaxed">
+                    <p>
+                        Нарадзіўся <strong class="text-textPrimary">3 лістапада (22 кастрычніка па старым стылі) 1882 года</strong> ў засценку <strong class="text-accentBright">Акінчыцы</strong> (цяпер гэта тэрыторыя горада Стоўбцы Мінскай вобласці) у малазямельнай сялянскай сям'і.
+                    </p>
+                    <p>
+                        Бацька, <strong class="text-textPrimary">Міхал Казіміравіч Міцкевіч</strong>, служыў лесніком у князёў Радзівілаў. Маці, <strong class="text-textPrimary">Ганна Юр'еўна (з роду Лёсікаў)</strong>, была жанчынай мяккай, працавітай і мудрай, выдатна ведала народныя песні і казкі. У сям'і гадавалася дзевяць дзяцей.
+                    </p>
+                    <p>
+                        Дзяцінства Кастуся прайшло ў маляўнічых леснічоўках Наднёмання — <strong class="text-textPrimary">Ласток, Альбуць, Смольня</strong>. Цесная сувязь з беларускім лесам, Нёманам і сялянскім побытам заклала аснову яго паэтычнага таленту і знайшла адлюстраванне ў паэме «Новая зямля».
+                    </p>
+                </div>
+            </article>
+
+            <!-- Картка 3: Адукацыя і настаўніцкая праца -->
+            <article class="bg-bgCard border border-borderSubtle hover:border-accentRed/60 rounded-2xl p-6 sm:p-7 transition-all shadow-lg reveal">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="w-9 h-9 rounded-lg bg-accentRed/15 border border-accentRed/40 text-accentBright flex items-center justify-center font-serif font-bold text-lg">III</span>
+                    <h3 class="font-serif text-2xl font-bold text-textPrimary">Настаўніцкі шлях і выпрабаванні</h3>
+                </div>
+                <div class="space-y-3 text-sm sm:text-base text-textSecondary leading-relaxed">
+                    <p>
+                        Пасля заканчэння народнага вучылішча ў Мікалаеўшчыне юнак паступіў у <strong class="text-textPrimary">Нясвіжскую настаўніцкую семінарыю (1898–1902)</strong>, дзе пачаў запісваць беларускі фальклор і пісаць першыя вершы.
+                    </p>
+                    <p>
+                        Працаваў народным настаўнікам на Палессі — у вёсках <strong class="text-textPrimary">Люсіна</strong> і <strong class="text-textPrimary">Пінкавічы</strong>. За арганізацыю нелегальнага настаўніцкага з'езда ў Мікалаеўшчыне (ліпень 1906 г.) быў пазбаўлены права працаваць у школе і асуджаны.
+                    </p>
+                    <p>
+                        Тры гады правёў у <strong class="text-accentBright">Мінскім астрозе (1908–1911)</strong>. Менавіта ў турэмнай камеры Якуб Колас пачаў пісаць свае галоўныя шэдэўры — паэмы «Новая зямля» і «Сымон-музыка».
+                    </p>
+                </div>
+            </article>
+
+            <!-- Картка 4: Сям'я і сяброўства з Купалам -->
+            <article class="bg-bgCard border border-borderSubtle hover:border-accentRed/60 rounded-2xl p-6 sm:p-7 transition-all shadow-lg reveal">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="w-9 h-9 rounded-lg bg-accentRed/15 border border-accentRed/40 text-accentBright flex items-center justify-center font-serif font-bold text-lg">IV</span>
+                    <h3 class="font-serif text-2xl font-bold text-textPrimary">Сям'я і духоўнае братэрства</h3>
+                </div>
+                <div class="space-y-3 text-sm sm:text-base text-textSecondary leading-relaxed">
+                    <p>
+                        У 1913 годзе Якуб Колас ажаніўся з настаўніцай <strong class="text-textPrimary">Марыяй Дзмітрыеўнай Каменскай</strong>, якая стала яго верным сябрам і апорай на ўсё жыццё. У шлюбе нарадзіліся тры сыны: <strong class="text-textPrimary">Даніла</strong> (пазней стаў першым дырэктарам музея бацькі), <strong class="text-textPrimary">Юрый</strong> (загінуў на фронце ў 1941 годзе) і <strong class="text-textPrimary">Міхась</strong>.
+                    </p>
+                    <p>
+                        Асаблівае месца ў лёсе паэта займала шматгадовае сяброўства з <strong class="text-accentBright">Янкам Купалам</strong>. Яны пазнаёміліся ў 1912 годзе на хутары Смольня і назаўсёды засталіся двума волатамі, якія заклалі падмурак сучаснай беларускай літаратуры і літаратурнай мовы.
+                    </p>
+                </div>
+            </article>
+
+            <!-- Картка 5: Навуковая, грамадская дзейнасць і спадчына (на ўсю шырыню на дэсктопе) -->
+            <article class="md:col-span-2 bg-bgCard border border-borderSubtle hover:border-accentRed/60 rounded-2xl p-6 sm:p-8 transition-all shadow-lg reveal">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="w-9 h-9 rounded-lg bg-accentRed/15 border border-accentRed/40 text-accentBright flex items-center justify-center font-serif font-bold text-lg">V</span>
+                    <h3 class="font-serif text-2xl font-bold text-textPrimary">Народны паэт, вучоны і абаронца роднай мовы</h3>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-sm sm:text-base text-textSecondary leading-relaxed">
+                    <div class="space-y-3">
+                        <p>
+                            У <strong class="text-textPrimary">1926 годзе</strong> Якубу Коласу было прысвоена ганаровае званне <strong class="text-accentBright">Народнага паэта БССР</strong>. Ён быў не толькі выдатным пісьменнікам, але і буйным арганізатарам беларускай навукі: з 1929 года і да апошняга дня жыцця займаў пасаду <strong class="text-textPrimary">віцэ-прэзідэнта Акадэміі навук БССР</strong>.
+                        </p>
+                        <p>
+                            Аўтар школьных падручнікаў («Другое чытанне для дзяцей беларусаў», «Методыка роднае мовы»), даследчык фальклору і рэдактар акадэмічных слоўнікаў.
+                        </p>
+                    </div>
+                    <div class="space-y-3">
+                        <p>
+                            У гады Вялікай Айчыннай вайны знаходзіўся ў эвакуацыі ў Ташкенце і Маскве, дзе ствараў патрыятычныя вершы і публіцыстыку. Пасля вызвалення Беларусі вярнуўся ў Мінск, дапамагаў аднаўляць культурнае і навуковае жыццё краіны.
+                        </p>
+                        <p>
+                            Сэрца паэта спынілася <strong class="text-textPrimary">13 жніўня 1956 года</strong> за пісьмовым сталом, калі ён пісаў ліст у абарону беларускай мовы. Пахаваны на Вайсковых могілках у Мінску.
+                        </p>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="belarus-ornament-line opacity-60"></div>
+    </div>
+
+    <!-- 4. ІНТЭРАКТЫЎНАЯ ХРАНАЛОГІЯ -->
+    <section id="chronology" class="py-16 sm:py-24 px-4 sm:px-6 max-w-5xl mx-auto">
+        <div class="text-center mb-10 reveal">
+            <span class="text-xs uppercase tracking-widest text-accentBright font-semibold">Асноўныя вехі</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-2">Храналогія жыцця і творчасці</h2>
+            <p class="text-textSecondary mt-3 max-w-2xl mx-auto text-sm sm:text-base">
+                Націсніце на любую дату, каб раскрыць падрабязнасці падзеі, або адфільтруйце перыяды.
+            </p>
+
+            <!-- Кнопкі фільтрацыі -->
+            <div class="flex flex-wrap justify-center gap-2 mt-6" id="timeline-filters">
+                <button data-filter="all" class="filter-btn active px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-accentRed text-white transition-colors">
+                    Усе вехі
+                </button>
+                <button data-filter="early" class="filter-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-bgCard text-textSecondary hover:text-white border border-borderSubtle transition-colors">
+                    Пачатак шляху (1882–1911)
+                </button>
+                <button data-filter="mature" class="filter-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-bgCard text-textSecondary hover:text-white border border-borderSubtle transition-colors">
+                    Росквіт і спадчына (1923–1956)
+                </button>
+            </div>
+        </div>
+
+        <!-- Вертыкальная шкала часу -->
+        <div class="relative border-l-2 border-accentRed/40 ml-4 sm:ml-8 space-y-6" id="timeline-container">
+            <!-- Элементы генеруюцца праз JS -->
+        </div>
+    </section>
+
+    <!-- 5. ГАЛОЎНЫЯ ТВОРЫ (КАРТКІ З МАДАЛЬНЫМІ ВОКНАМІ) -->
+    <section id="works" class="py-16 sm:py-24 px-4 sm:px-6 bg-bgCard/40 border-y border-borderSubtle">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-12 reveal">
+                <span class="text-xs uppercase tracking-widest text-accentBright font-semibold">Залаты фонд літаратуры</span>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-2">Галоўныя творы Якуба Коласа</h2>
+                <p class="text-textSecondary mt-3 max-w-2xl mx-auto text-sm sm:text-base">
+                    Абярыце твор, каб адкрыць падрабязны разбор для школьнай праграмы: сюжэт, галоўных герояў і мастацкае значэнне.
+                </p>
+            </div>
+
+            <!-- Сетка картак твораў -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="works-grid">
+                <!-- Карткі дадаюцца праз JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. КВІТЭСЭНТНЫЯ ЦЫТАТЫ І ВЕРШЫ -->
+    <section id="quotes" class="py-16 sm:py-24 px-4 sm:px-6 max-w-4xl mx-auto">
+        <div class="text-center mb-10 reveal">
+            <span class="text-xs uppercase tracking-widest text-accentBright font-semibold">Мудрасць класіка</span>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold mt-2">Крылатыя радкі і вершы</h2>
+        </div>
+
+        <div class="bg-bgCard border border-borderSubtle rounded-2xl p-6 sm:p-10 relative shadow-xl reveal">
+            <!-- Дэкаратыўныя двукоссі -->
+            <div class="font-serif text-6xl text-accentRed/30 leading-none select-none mb-2">«</div>
+            
+            <!-- Кантэйнер цытаты -->
+            <div id="quote-display" class="min-h-[150px] flex flex-col justify-center transition-opacity duration-300">
+                <blockquote id="quote-text" class="font-serif italic text-xl sm:text-2xl lg:text-3xl text-textPrimary leading-relaxed whitespace-pre-line">
+                    <!-- Тэкст цытаты -->
+                </blockquote>
+                <p id="quote-source" class="mt-5 text-sm font-medium text-accentBright">
+                    <!-- Крыніца -->
+                </p>
+            </div>
+
+            <!-- Панэль кіравання слайдарам -->
+            <div class="mt-8 pt-6 border-t border-borderSubtle flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <button id="prev-quote" class="p-3 rounded-xl bg-bgMain border border-borderSubtle hover:border-accentRed text-textPrimary transition-colors" aria-label="Папярэдняя цытата">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <button id="next-quote" class="p-3 rounded-xl bg-bgMain border border-borderSubtle hover:border-accentRed text-textPrimary transition-colors" aria-label="Наступная цытата">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                    <span id="quote-counter" class="text-xs text-textSecondary ml-2 font-mono">1 / 4</span>
+                </div>
+
+                <button id="copy-quote-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accentRed/15 hover:bg-accentRed text-accentBright hover:text-white border border-accentRed/40 text-sm font-medium transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Скапіяваць цытату
+                </button>
+            </div>
+        </div>
+    </section>
+    <!-- МАДАЛЬНАЕ АКНО ДЛЯ ТВОРАЎ -->
+    <div id="work-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm opacity-0 transition-opacity duration-300 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div id="work-modal-panel" class="bg-bgCard border border-accentRed/60 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative transform scale-95 opacity-0 transition-all duration-300 modal-content">
+            <button type="button" id="close-modal-btn" class="absolute top-4 right-4 p-2.5 rounded-lg bg-bgMain border border-borderSubtle text-textSecondary hover:text-white hover:border-accentRed transition-colors" aria-label="Закрыць акно">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <span id="modal-genre" class="inline-block px-3 py-1 rounded-full bg-accentRed/15 text-accentBright text-xs font-semibold mb-3">
+                Паэма • 1923
+            </span>
+            <h3 id="modal-title" class="font-serif text-2xl sm:text-3xl font-bold text-textPrimary mb-2">
+                Назва твора
+            </h3>
+            <p id="modal-subtitle" class="text-sm italic text-textSecondary mb-5">
+                Падзагаловак
+            </p>
+
+            <div class="space-y-4 text-sm sm:text-base leading-relaxed text-textPrimary">
+                <div class="p-4 rounded-xl bg-bgMain border border-borderSubtle">
+                    <h4 class="font-semibold text-accentBright mb-1">Кароткі змест і праблематыка:</h4>
+                    <p id="modal-summary" class="text-textSecondary"></p>
+                </div>
+
+                <div class="p-4 rounded-xl bg-bgMain border border-borderSubtle">
+                    <h4 class="font-semibold text-accentBright mb-1">Галоўныя героі:</h4>
+                    <p id="modal-heroes" class="text-textSecondary"></p>
+                </div>
+
+                <div class="p-4 rounded-xl bg-bgMain border border-borderSubtle">
+                    <h4 class="font-semibold text-accentBright mb-1">Значэнне для школьнай праграмы:</h4>
+                    <p id="modal-significance" class="text-textSecondary"></p>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button type="button" id="modal-done-btn" class="px-5 py-2.5 rounded-xl bg-accentRed hover:bg-accentBright text-white text-sm font-semibold transition-colors">
+                    Зразумела, закрыць
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- СКРЫПТ ІНТЭРАКТЫЎНАСЦІ -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            /* =====================================================================
+               1. ДАДЗЕНЫЯ ДЛЯ РАЗДЗЕЛАЎ (ХРАНАЛОГІЯ, ТВОРЫ, ЦЫТАТЫ)
+               ===================================================================== */
+            const timelineData = [
+                {
+                    year: '1882',
+                    period: 'early',
+                    title: 'Нараджэнне ў засценку Акінчыцы',
+                    short: '3 лістапада (22 кастрычніка па старым стылі) у сям’і лесніка Міхала Міцкевіча нарадзіўся будучы класік.',
+                    details: 'Дзяцінства прайшло сярод маляўнічай прыроды Наднёмання (засценкі Ласток, Альбуць), якая назаўсёды сфарміравала паэтычны светапогляд хлопчыка і пазней стала асновай паэмы «Новая зямля».'
+                },
+                {
+                    year: '1902',
+                    period: 'early',
+                    title: 'Заканчэнне Нясвіжскай настаўніцкай семінарыі',
+                    short: 'Атрыманне прафесіі народнага настаўніка і пачатак працы на Палессі.',
+                    details: 'Пасля семінарыі малады Канстанцін Міцкевіч працаваў настаўнікам у вёсках Люсіна і Пінкавічы. Знаёмства з жыццём палешукоў дало багаты матэрыял для будучай трылогіі «На ростанях».'
+                },
+                {
+                    year: '1906',
+                    period: 'early',
+                    title: 'Першая публікацыя і нелегальны настаўніцкі з’езд',
+                    short: 'Выхад верша «Наш родны край» у газеце «Наша доля» пад псеўданімам Якуб Колас.',
+                    details: 'У ліпені 1906 года ў вёсцы Мікалаеўшчына адбыўся нелегальны з’езд настаўнікаў, які патрабаваў дэмакратызацыі школы і навучання на беларускай мове. За ўдзел у ім Колас быў пазбаўлены права настаўнічаць.'
+                },
+                {
+                    year: '1908–1911',
+                    period: 'early',
+                    title: 'Зняволенне ў Мінскім астрозе',
+                    short: 'Тры гады турмы за ўдзел у рэвалюцыйна-асветніцкім руху.',
+                    details: 'Менавіта ў Мінскім астрозе Якуб Колас пачаў пісаць свае вялікія эпічныя паэмы — «Новая зямля» і «Сымон-музыка», а таксама падрыхтаваў да друку першы зборнік «Песні-жальбы» (1910).'
+                },
+                {
+                    year: '1923',
+                    period: 'mature',
+                    title: 'Выхад паэмы «Новая зямля»',
+                    short: 'Публікацыя галоўнага эпічнага твора ў гісторыі беларускай літаратуры.',
+                    details: 'Над паэмай аўтар працаваў больш за дзесяць гадоў (1911–1923). Твор быў адразу прызнаны сапраўднай энцыклапедыяй жыцця беларускага працоўнага сялянства канца XIX — пачатку XX стагоддзя.'
+                },
+                {
+                    year: '1926',
+                    period: 'mature',
+                    title: 'Званне Народнага паэта БССР',
+                    short: 'Дзяржаўнае і ўсенароднае прызнанне заслуг перад беларускай культурай.',
+                    details: 'Якуб Колас стаў другім у гісторыі (пасля Янкі Купалы) уладальнікам ганаровага звання Народнага паэта Беларусі. У 1928 годзе ён таксама быў абраны віцэ-прэзідэнтам Акадэміі навук БССР.'
+                },
+                {
+                    year: '1941–1944',
+                    period: 'mature',
+                    title: 'Творчасць у гады Вялікай Айчыннай вайны',
+                    short: 'Патрыятычная публіцыстыка і паэзія ў абарону Радзімы.',
+                    details: 'У гады вайны паэт жыў у Ташкенце і Маскве, актыўна выступаў у друку і па радыё, заклікаючы беларускі народ да барацьбы з захопнікамі (зборнікі «Адпомсцім», «Голас зямлі», паэма «Суд у лесе»).'
+                },
+                {
+                    year: '1956',
+                    period: 'mature',
+                    title: 'Апошнія дні ў Мінску',
+                    short: '13 жніўня 1956 года спынілася сэрца класіка беларускай літаратуры.',
+                    details: 'У раніцу сваёй смерці пісьменнік працаваў за пісьмовым сталом над лістом у абарону беларускай мовы і культуры. Пахаваны на Вайсковых могілках у Мінску.'
+                }
+            ];
+
+            const worksData = [
+                {
+                    id: 'novaya-zyamlya',
+                    genre: 'Ліра-эпічная паэма • 1923',
+                    title: '«Новая зямля»',
+                    subtitle: 'Энцыклапедыя жыцця беларускага сялянства',
+                    shortDesc: 'Велічная эпапея пра спрадвечную мару селяніна мець уласны кавалак зямлі і жыць вольнай працай.',
+                    summary: 'У цэнтры паэмы — гісторыя сям’і лесніка Міхала, які імкнецца вырвацца з-пад панскай залежнасці і купіць уласную зямлю. Праз будзённыя клопаты, святы і апісанні прыроды паказаны глыбокі духоўны свет беларуса.',
+                    heroes: 'Міхал (працавіты гаспадар і летуценнік), дзядзька Антось (мудры майстар на ўсе рукі, носьбіт народнага гумару), Ганна (клапатлівая маці і захавальніца хатняга агменю), дзеці (Кастусь, Алесь, Уладзя).',
+                    significance: 'Першы беларускі нацыянальны эпас. У школьнай праграме вывучаецца як вяршыня пейзажнай лірыкі, народнай этыкі і псіхалагізму.'
+                },
+                {
+                    id: 'symon-muzyka',
+                    genre: 'Ліра-эпічная паэма • 1925',
+                    title: '«Сымон-музыка»',
+                    subtitle: 'Гімн таленту, мастацтву і духоўнай свабодзе',
+                    shortDesc: 'Філасофска-рамантычная паэма пра складаны шлях таленавітага хлопчыка-музыкі да свайго народа.',
+                    summary: 'Паэма раскрывае ўзаемаадносіны мастака і грамадства. Юны скрыпач Сымон шукае сапраўдную гармонію і праўду жыцця, праходзіць праз неразуменне, адзіноту і выпрабаванні, але застаецца верным свайму прызначэнню.',
+                    heroes: 'Сымон (таленавіты музыка з тонкай душой), Ганна (верная сяброўка і натхняльніца), дзед Курыла (народны філосаф і настаўнік), Дамінік (жабрак-філосаф).',
+                    significance: 'Твор сцвярджае неўміручасць народнага мастацтва і духоўнай прыгажосці чалавека.'
+                },
+                {
+                    id: 'na-rostanyakh',
+                    genre: 'Трылогія (раман) • 1921–1954',
+                    title: '«На ростанях»',
+                    subtitle: 'Шлях беларускай інтэлігенцыі да народа',
+                    shortDesc: 'Аўтабіяграфічная трылогія («У палескай глушы», «У глыбі Палесся», «На ростанях») пра пошук жыццёвага шляху.',
+                    summary: 'Падзеі адбываюцца на Палессі на пачатку XX стагоддзя. Малады настаўнік Андрэй Лабановіч бачыць цемру і бяспраўе сялян і паступова прыходзіць да ўсведамлення неабходнасці актыўнай асветніцкай і грамадскай барацьбы.',
+                    heroes: 'Андрэй Лабановіч (малады настаўнік, вобраз якога мае аўтабіяграфічныя рысы), Ядвіся (каханая героя), бацька Уладзімір, Турсевіч.',
+                    significance: 'Выдатны ўзор беларускай сацыяльна-псіхалагічнай прозы, які паказвае станаўленне нацыянальнай інтэлігенцыі.'
+                },
+                {
+                    id: 'kazki-zhyccya',
+                    genre: 'Філасофскія алегорыі • 1907–1956',
+                    title: '«Казкі жыцця»',
+                    subtitle: 'Прытчы пра сэнс быцця, свабоду і прыроду',
+                    shortDesc: 'Цыкл алегарычных апавяданняў-мініяцюр, якія аўтар ствараў на працягу ўсяго творчага жыцця.',
+                    summary: 'Праз вобразы дрэў, рэк, камянёў, птушак і ветру пісьменнік разважае пра справядлівасць, адзінства народа, сэнс творчасці і абавязак чалавека перад грамадствам («Крыніца», «Дуб», «Жывая вада»).',
+                    heroes: 'Алегарычныя вобразы прыроды: магутны Дуб, жывая Крыніца, Малады Дубок, вольны Вецер, Хвалі.',
+                    significance: 'Узор філасофскай лірычнай прозы, які вучыць бачыць глыбокі падтэкст і алегорыю ў мастацкім слове.'
+                },
+                {
+                    id: 'pesni-zhalby',
+                    genre: 'Паэтычны зборнік • 1910',
+                    title: '«Песні-жальбы»',
+                    subtitle: 'Першая паэтычная кніга класіка',
+                    shortDesc: 'Зборнік вершаў, выдадзены ў Вільні, які адкрыў шырокаму чытачу голас народнага песняра.',
+                    summary: 'Кніга прасякнута болем за цяжкую долю беларускага мужыка, любоўю да роднай прыроды і верай у лепшую будучыню Бацькаўшчыны («Мужык», «Не бядуй», «Родныя вобразы»).',
+                    heroes: 'Лірычны герой — працаўнік і патрыёт, беларускі селянін, родная беларуская зямля.',
+                    significance: 'Праграмны зборнік ранняй лірыкі Коласа, які замацаваў традыцыі грамадзянскай і пейзажнай паэзіі.'
+                }
+            ];
+
+            const quotesData = [
+                {
+                    text: 'Мой родны кут, як ты мне мілы!..\nЗабыць цябе не маю сілы!\nНе раз, утомлены дарогай,\nЖыццём вясны мае убогай,\nК табе я ў думках залятаю\nІ там душою спачываю.',
+                    source: 'Паэма «Новая зямля» (1923)'
+                },
+                {
+                    text: 'Ніякае багацце людзей не бывае даражэйшым за іх родную мову.',
+                    source: 'З публіцыстыкі і лістоў Якуба Коласа'
+                },
+                {
+                    text: 'Грае, грае, рассыпае\nСымон песню срэбных струн...\nУ ёй — і скарга, і надзея,\nІ вясны маладой павеў.',
+                    source: 'Паэма «Сымон-музыка» (1925)'
+                },
+                {
+                    text: 'Добра быць у дарозе, калі ведаеш, куды ідзеш і дзеля чаго.',
+                    source: 'Трылогія «На ростанях»'
+                }
+            ];
+
+            /* =====================================================================
+               2. КІРАВАННЕ ПАМЕРАМ ШРЫФТУ І МАБІЛЬНЫМ МЕНЮ
+               ===================================================================== */
+            let currentFontScale = 1;
+            const rootEl = document.documentElement;
+
+            document.getElementById('font-increase').addEventListener('click', () => {
+                if (currentFontScale < 1.2) {
+                    currentFontScale = +(currentFontScale + 0.08).toFixed(2);
+                    rootEl.style.setProperty('--font-scale', currentFontScale);
+                    showToast('Памер шрыфту павялічаны');
+                }
+            });
+
+            document.getElementById('font-decrease').addEventListener('click', () => {
+                if (currentFontScale > 0.85) {
+                    currentFontScale = +(currentFontScale - 0.08).toFixed(2);
+                    rootEl.style.setProperty('--font-scale', currentFontScale);
+                    showToast('Памер шрыфту паменшаны');
+                }
+            });
+
+            document.getElementById('font-reset').addEventListener('click', () => {
+                currentFontScale = 1;
+                rootEl.style.setProperty('--font-scale', 1);
+                showToast('Стандартны памер шрыфту');
+            });
+
+            // Мабільнае меню
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            document.querySelectorAll('.mobile-link').forEach(link => {
+                link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+            });
+
+            /* =====================================================================
+               3. РЭНДЭРЫНГ І ІНТЭРАКТЫЎНАСЦЬ ХРАНАЛОГІІ
+               ===================================================================== */
+            const timelineContainer = document.getElementById('timeline-container');
+            
+            function renderTimeline(filter = 'all') {
+                timelineContainer.innerHTML = '';
+                const filtered = filter === 'all' 
+                    ? timelineData 
+                    : timelineData.filter(item => item.period === filter);
+
+                filtered.forEach((item, index) => {
+                    const el = document.createElement('div');
+                    el.className = 'relative pl-6 sm:pl-8 group';
+                    el.innerHTML = `
+                        <!-- Кропка на восі часу -->
+                        <span class="absolute -left-[9px] top-5 w-4 h-4 rounded-full bg-bgMain border-2 border-accentRed group-hover:bg-accentRed transition-colors"></span>
+                        
+                        <div class="bg-bgCard hover:bg-bgCardHover border border-borderSubtle hover:border-accentRed/60 rounded-xl p-5 transition-all cursor-pointer timeline-card">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="inline-block px-3 py-1 rounded-md bg-accentRed/15 text-accentBright font-mono font-bold text-sm">
+                                    ${item.year}
+                                </span>
+                                <span class="text-xs text-textSecondary flex items-center gap-1 toggle-hint">
+                                    <span>Падрабязней</span>
+                                    <svg class="w-4 h-4 transition-transform duration-200 chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </span>
+                            </div>
+                            <h3 class="font-serif text-xl sm:text-2xl font-bold text-textPrimary mt-2.5">${item.title}</h3>
+                            <p class="text-textSecondary text-sm sm:text-base mt-1.5">${item.short}</p>
+                            
+                            <!-- Схаваныя падрабязнасці -->
+                            <div class="timeline-details hidden mt-3 pt-3 border-t border-borderSubtle text-sm text-textPrimary/90 leading-relaxed">
+                                ${item.details}
+                            </div>
+                        </div>
+                    `;
+
+                    // Раскрыццё падрабязнасцей па кліку
+                    const card = el.querySelector('.timeline-card');
+                    const details = el.querySelector('.timeline-details');
+                    const chevron = el.querySelector('.chevron-icon');
+                    card.addEventListener('click', () => {
+                        const isHidden = details.classList.contains('hidden');
+                        details.classList.toggle('hidden');
+                        chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+                    });
+
+                    timelineContainer.appendChild(el);
+                });
+            }
+
+            renderTimeline('all');
+
+            // Фільтры храналогіі
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-btn').forEach(b => {
+                        b.classList.remove('bg-accentRed', 'text-white');
+                        b.classList.add('bg-bgCard', 'text-textSecondary');
+                    });
+                    btn.classList.remove('bg-bgCard', 'text-textSecondary');
+                    btn.classList.add('bg-accentRed', 'text-white');
+                    renderTimeline(btn.dataset.filter);
+                });
+            });
+
+            /* =====================================================================
+               4. КАРТКІ ТВОРАЎ І МАДАЛЬНАЕ АКНО
+               ===================================================================== */
+            const worksGrid = document.getElementById('works-grid');
+            const modal = document.getElementById('work-modal');
+            const modalPanel = document.getElementById('work-modal-panel');
+
+            worksData.forEach(work => {
+                const card = document.createElement('article');
+                card.className = 'bg-bgCard hover:bg-bgCardHover border border-borderSubtle hover:border-accentRed rounded-2xl p-6 flex flex-col justify-between transition-all duration-300 transform hover:-translate-y-1 shadow-lg cursor-pointer group reveal';
+                card.innerHTML = `
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-accentRed/15 text-accentBright text-xs font-semibold mb-3">
+                            ${work.genre}
+                        </span>
+                        <h3 class="font-serif text-2xl font-bold text-textPrimary mb-1 group-hover:text-accentBright transition-colors">${work.title}</h3>
+                        <p class="text-xs italic text-textSecondary mb-3">${work.subtitle}</p>
+                        <p class="text-sm text-textSecondary leading-relaxed mb-6">${work.shortDesc}</p>
+                    </div>
+                    <div class="pt-4 border-t border-borderSubtle">
+                        <button type="button" class="read-work-btn w-full py-2.5 px-4 rounded-xl bg-accentRed/15 group-hover:bg-accentRed text-accentBright group-hover:text-white border border-accentRed/40 flex items-center justify-between text-sm font-semibold transition-all">
+                            <span>Чытаць разбор твора</span>
+                            <span aria-hidden="true">→</span>
+                        </button>
+                    </div>
+                `;
+                
+                // Адкрыццё мадальнага акна пры кліку на ўсю картку або непасрэдна на кнопку
+                const readBtn = card.querySelector('.read-work-btn');
+                readBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openWorkModal(work);
+                });
+                card.addEventListener('click', () => openWorkModal(work));
+                
+                worksGrid.appendChild(card);
+            });
+
+            function openWorkModal(work) {
+                document.getElementById('modal-genre').textContent = work.genre;
+                document.getElementById('modal-title').textContent = work.title;
+                document.getElementById('modal-subtitle').textContent = work.subtitle;
+                document.getElementById('modal-summary').textContent = work.summary;
+                document.getElementById('modal-heroes').textContent = work.heroes;
+                document.getElementById('modal-significance').textContent = work.significance;
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+
+                // Плыўная GPU-анімацыя адкрыцця
+                requestAnimationFrame(() => {
+                    modal.classList.remove('opacity-0');
+                    modalPanel.classList.remove('scale-95', 'opacity-0');
+                    modalPanel.classList.add('scale-100', 'opacity-100');
+                });
+            }
+
+            function closeWorkModal() {
+                modal.classList.add('opacity-0');
+                modalPanel.classList.remove('scale-100', 'opacity-100');
+                modalPanel.classList.add('scale-95', 'opacity-0');
+
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    document.body.style.overflow = '';
+                }, 280);
+            }
+
+            document.getElementById('close-modal-btn').addEventListener('click', closeWorkModal);
+            document.getElementById('modal-done-btn').addEventListener('click', closeWorkModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeWorkModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeWorkModal();
+            });
+
+            /* =====================================================================
+               5. СЛАЙДАР ЦЫТАТ І КАПІЯВАННЕ
+               ===================================================================== */
+            let currentQuoteIndex = 0;
+            const quoteTextEl = document.getElementById('quote-text');
+            const quoteSourceEl = document.getElementById('quote-source');
+            const quoteCounterEl = document.getElementById('quote-counter');
+            const quoteDisplayEl = document.getElementById('quote-display');
+
+            function updateQuote(index) {
+                quoteDisplayEl.style.opacity = '0';
+                setTimeout(() => {
+                    const q = quotesData[index];
+                    quoteTextEl.textContent = q.text;
+                    quoteSourceEl.textContent = `— ${q.source}`;
+                    quoteCounterEl.textContent = `${index + 1} / ${quotesData.length}`;
+                    quoteDisplayEl.style.opacity = '1';
+                }, 180);
+            }
+
+            updateQuote(0);
+
+            document.getElementById('prev-quote').addEventListener('click', () => {
+                currentQuoteIndex = (currentQuoteIndex - 1 + quotesData.length) % quotesData.length;
+                updateQuote(currentQuoteIndex);
+            });
+
+            document.getElementById('next-quote').addEventListener('click', () => {
+                currentQuoteIndex = (currentQuoteIndex + 1) % quotesData.length;
+                updateQuote(currentQuoteIndex);
+            });
+
+            // Капіяванне цытаты праз document.execCommand('copy') для надзейнасці ў iFrame
+            document.getElementById('copy-quote-btn').addEventListener('click', () => {
+                const q = quotesData[currentQuoteIndex];
+                const fullText = `«${q.text}» — Якуб Колас (${q.source})`;
+                
+                const textArea = document.createElement('textarea');
+                textArea.value = fullText;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-9999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Цытата скапіявана ў буфер абмену!');
+                } catch (err) {
+                    showToast('Не ўдалося скапіяваць тэкст');
+                }
+                document.body.removeChild(textArea);
+            });
+
+            /* =====================================================================
+               6. УТЫЛІТЫ: TOAST-ПАВЕДАМЛЕННІ І ПЛАЎНАЕ З'ЯЎЛЕННЕ (INTERSECTION OBSERVER)
+               ===================================================================== */
+            let toastTimeout;
+            function showToast(msg) {
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-message').textContent = msg;
+                toast.classList.remove('translate-y-24', 'opacity-0');
+                
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.add('translate-y-24', 'opacity-0');
+                }, 2600);
+            }
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        });
+    </script>
+</body>
+</html>
